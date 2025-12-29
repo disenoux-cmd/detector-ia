@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NeuroScanner: IA vs Auto</title>
+    
+    <!-- Fuentes Google: Orbitron (Futurista) y Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <!-- Iconos Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Configuración Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Roboto', 'sans-serif'],
+                        mono: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        'neon-green': '#00ff9d',
+                        'neon-blue': '#00f3ff',
+                        'neon-pink': '#ff0055',
+                        'dark-bg': '#0a0a12',
+                        'panel-bg': '#1a1a24',
+                    },
+                    animation: {
+                        'pulse-glow': 'pulse-glow 2s infinite',
+                        'slide-out-right': 'slide-out-right 0.5s forwards',
+                        'slide-out-left': 'slide-out-left 0.5s forwards',
+                        'fade-in': 'fade-in 0.3s ease-out forwards',
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'spin-slow': 'spin 4s linear infinite',
+                    },
+                    keyframes: {
+                        'pulse-glow': {
+                            '0%, 100%': { boxShadow: '0 0 10px #00ff9d, 0 0 20px #00ff9d' },
+                            '50%': { boxShadow: '0 0 20px #00ff9d, 0 0 40px #00ff9d' },
+                        },
+                        'slide-out-right': {
+                            '0%': { transform: 'translateX(0) rotate(0)' },
+                            '100%': { transform: 'translateX(150%) rotate(20deg)', opacity: '0' },
+                        },
+                        'slide-out-left': {
+                            '0%': { transform: 'translateX(0) rotate(0)' },
+                            '100%': { transform: 'translateX(-150%) rotate(-20deg)', opacity: '0' },
+                        },
+                        'fade-in': {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        'shake': {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050505;
+            background-image: 
+                linear-gradient(rgba(0, 255, 157, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 157, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            overflow: hidden; /* Evita scroll */
+        }
+
+        .glass-panel {
+            background: rgba(26, 26, 36, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-shadow {
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Estilo para los botones de acción */
+        .btn-action {
+            transition: all 0.1s;
+        }
+        .btn-action:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="h-screen w-full text-white flex flex-col items-center relative font-sans">
+
+    <!-- HUD Superior -->
+    <header class="w-full max-w-lg p-4 flex justify-between items-center z-20">
+        <div class="flex flex-col">
+            <h1 class="text-xl md:text-2xl font-mono font-bold text-neon-green tracking-wider uppercase drop-shadow-[0_0_5px_rgba(0,255,157,0.8)]">
+                NeuroScanner
+            </h1>
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                SISTEMA EN LÍNEA
+            </div>
+        </div>
+        
+        <!-- Score -->
+        <div class="glass-panel px-4 py-2 rounded-lg flex flex-col items-end border-l-4 border-neon-blue">
+            <span class="text-[10px] text-neon-blue uppercase tracking-widest">Datos Procesados</span>
+            <!-- Actualizado a 10 -->
+            <span class="text-xl font-mono font-bold leading-none"><span id="current-score">0</span> / 10</span>
+        </div>
+    </header>
+
+    <!-- Área de Juego Central -->
+    <main class="flex-grow w-full max-w-md relative flex flex-col items-center justify-center p-4">
+        
+        <!-- Contenedor de Tarjetas (Stack) -->
+        <div id="card-container" class="w-full aspect-[3/4] max-h-[450px] relative perspective-1000">
+            <!-- Las tarjetas se generan aquí vía JS -->
+            
+            <!-- Estado Vacío (Win) -->
+            <div id="win-screen" class="absolute inset-0 hidden flex-col items-center justify-center text-center z-0 animate-fade-in">
+                <i class="ph-fill ph-check-circle text-6xl text-neon-green mb-4 drop-shadow-[0_0_15px_rgba(0,255,157,0.5)]"></i>
+                <h2 class="text-2xl font-mono font-bold text-white mb-2">ENTRENAMIENTO<br>COMPLETADO</h2>
+                <p class="text-gray-400 mb-6 px-4">Has clasificado correctamente toda la base de datos.</p>
+                <button onclick="location.reload()" class="px-8 py-3 bg-neon-blue text-black font-bold font-mono rounded hover:bg-white transition-colors shadow-[0_0_15px_rgba(0,243,255,0.4)]">
+                    REINICIAR SISTEMA
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Controles Inferiores -->
+    <footer id="controls" class="w-full max-w-lg p-6 pb-8 grid grid-cols-2 gap-6 z-20">
+        
+        <!-- Botón Auto (Izquierda) -->
+        <button id="btn-no-ia" onclick="handleChoice('no-ia')" class="btn-action group flex flex-col items-center justify-center p-4 rounded-xl glass-panel border border-gray-700 hover:border-gray-500 hover:bg-gray-800 transition-all">
+            <div class="w-14 h-14 rounded-full bg-gray-800 border border-gray-600 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform shadow-lg">
+                <i class="ph-fill ph-gear text-3xl text-gray-400"></i>
+            </div>
+            <span class="font-mono text-sm text-gray-400 font-bold uppercase tracking-wider">Solo Auto</span>
+        </button>
+
+        <!-- Botón IA (Derecha) -->
+        <button id="btn-ia" onclick="handleChoice('ia')" class="btn-action group flex flex-col items-center justify-center p-4 rounded-xl glass-panel border border-neon-green/30 hover:border-neon-green hover:bg-neon-green/10 transition-all">
+            <div class="w-14 h-14 rounded-full bg-neon-green/20 border border-neon-green flex items-center justify-center mb-2 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(0,255,157,0.3)]">
+                <i class="ph-fill ph-brain text-3xl text-neon-green"></i>
+            </div>
+            <span class="font-mono text-sm text-neon-green font-bold uppercase tracking-wider">Es I.A.</span>
+        </button>
+
+    </footer>
+
+    <!-- Barra de Progreso Inferior -->
+    <div class="absolute bottom-0 w-full h-1 bg-gray-800">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-neon-blue to-neon-green w-0 transition-all duration-300"></div>
+    </div>
+
+    <!-- Modal de Feedback -->
+    <div id="feedback-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="w-full max-w-sm glass-panel border-2 border-neon-blue rounded-xl p-6 relative animate-fade-in shadow-[0_0_50px_rgba(0,243,255,0.2)]">
+            
+            <div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-dark-bg p-2 rounded-full border-2 border-neon-blue">
+                <i id="modal-icon" class="ph-fill ph-info text-3xl text-neon-blue"></i>
+            </div>
+
+            <div class="mt-4 text-center">
+                <h3 id="modal-title" class="text-2xl font-mono font-bold text-white mb-1 uppercase">Estado</h3>
+                <div class="w-16 h-1 bg-neon-blue mx-auto mb-4 rounded-full"></div>
+                
+                <p id="modal-msg" class="text-gray-300 leading-relaxed text-sm mb-6">
+                    Mensaje de explicación.
+                </p>
+
+                <button onclick="closeModal()" class="w-full py-3 bg-neon-blue/20 border border-neon-blue text-neon-blue hover:bg-neon-blue hover:text-black font-mono font-bold rounded transition-colors uppercase tracking-widest">
+                    Continuar >
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        // Orden invertido para que la primera del array sea la última en salir (pila)
+        // TOTAL: 10 Tarjetas
+        const itemsData = [
+            { 
+                id: 10, 
+                name: "Generador de Imágenes", 
+                type: "ia", 
+                image: "ph-paint-brush", 
+                desc: "DALL-E, Midjourney",
+                explanation: "Correcto: Esta tecnología **crea** píxeles nuevos que no existían, basándose en patrones artísticos que aprendió analizando millones de cuadros."
+            },
+            { 
+                id: 9, 
+                name: "Cajero Automático", 
+                type: "no-ia", 
+                image: "ph-money", 
+                desc: "Retiro de efectivo (ATM)",
+                explanation: "Correcto: El cajero no toma decisiones propias. Sigue reglas estrictas: Si (Saldo > Monto) → Dar dinero. Es **pura programación lógica**."
+            },
+            { 
+                id: 8, 
+                name: "Traductor Automático", 
+                type: "ia", 
+                image: "ph-translate", 
+                desc: "Google Translate / DeepL",
+                explanation: "Correcto: No solo cambia palabra por palabra. Analiza el **contexto** de la frase completa para entender el significado, igual que un cerebro humano."
+            },
+            { 
+                id: 7, 
+                name: "Luces de Navidad", 
+                type: "no-ia", 
+                image: "ph-lightbulb", 
+                desc: "Parpadeo secuencial",
+                explanation: "Correcto: Aunque el patrón es complejo, es una secuencia **fija y repetitiva** programada en un chip simple. No reacciona al entorno."
+            },
+            { 
+                id: 6, 
+                name: "Asistente de Voz", 
+                type: "ia", 
+                image: "ph-microphone", 
+                desc: "Siri, Alexa, Google Assistant",
+                explanation: "Correcto: Para entender tu voz (diferentes acentos, tonos) y responder preguntas abiertas, necesita **Procesamiento de Lenguaje Natural**, una rama de la IA."
+            },
+            { 
+                id: 5, 
+                name: "Calculadora Básica", 
+                type: "no-ia", 
+                image: "ph-calculator", 
+                desc: "Operaciones matemáticas",
+                explanation: "Correcto: 2+2 siempre es 4. Sigue reglas fijas programadas por humanos. No aprende nada nuevo por mucho que la uses."
+            },
+            { 
+                id: 4, 
+                name: "Recomendador YouTube", 
+                type: "ia", 
+                image: "ph-youtube-logo", 
+                desc: "Videos sugeridos para ti",
+                explanation: "Correcto: El sistema **aprende** de lo que ves, lo que saltas y lo que te gusta para **predecir** qué querrás ver después."
+            },
+            { 
+                id: 3, 
+                name: "Puerta Automática", 
+                type: "no-ia", 
+                image: "ph-door-open", 
+                desc: "Sensor de supermercado",
+                explanation: "Correcto: Es solo un **sensor de movimiento**. Si lanzas una pelota, la puerta se abre igual. No sabe (ni le importa) qué eres."
+            },
+            { 
+                id: 2, 
+                name: "Filtro 'Orejas de Perro'", 
+                type: "ia", 
+                image: "ph-dog", 
+                desc: "Filtros de Instagram/TikTok",
+                explanation: "Correcto: Usa **Visión Artificial** para detectar tu cara en 3D, seguir tu nariz y ojos en tiempo real. ¡Eso es IA!"
+            },
+            { 
+                id: 1, 
+                name: "Tostadora de Pan", 
+                type: "no-ia", 
+                image: "ph-bread", 
+                desc: "Electrodoméstico común",
+                explanation: "Correcto: Solo tiene un temporizador mecánico o térmico. No sabe si el pan está quemado ni aprende cómo te gusta."
+            }
+        ];
+
+        // --- STATE ---
+        let currentCardIndex = itemsData.length - 1; // Empezamos por el último del array
+        let score = 0;
+        let isProcessing = false;
+
+        // --- DOM ---
+        const container = document.getElementById('card-container');
+        const scoreEl = document.getElementById('current-score');
+        const progressEl = document.getElementById('progress-bar');
+        const modal = document.getElementById('feedback-modal');
+        const controls = document.getElementById('controls');
+        
+        // --- INIT ---
+        function initGame() {
+            renderCards();
+            updateStats();
+        }
+
+        // Renderizamos todas las tarjetas apiladas
+        function renderCards() {
+            itemsData.forEach((item, index) => {
+                const el = document.createElement('div');
+                // Z-index: los primeros del array van abajo
+                el.style.zIndex = index;
+                el.id = `card-${index}`;
+                
+                // Clases base
+                let classes = "absolute inset-0 rounded-2xl p-6 flex flex-col items-center justify-between transition-transform duration-300 ease-out select-none";
+                
+                // Fondo y estilo (Glassmorphism + Neon)
+                classes += " bg-gray-900 border border-gray-700 card-shadow";
+
+                // Escalar ligeramente las cartas de atrás para efecto 3D
+                // Solo renderizamos visualmente "activas" las ultimas 2 para rendimiento
+                const isTop = index === itemsData.length - 1;
+                
+                el.className = classes;
+                
+                // Contenido de la carta
+                el.innerHTML = `
+                    <div class="w-full flex justify-between items-start">
+                        <div class="px-3 py-1 rounded bg-gray-800 text-[10px] text-gray-400 font-mono border border-gray-700">ID: ${item.id.toString().padStart(3, '0')}</div>
+                        <i class="ph-fill ph-aperture text-gray-600 animate-spin-slow"></i>
+                    </div>
+
+                    <div class="flex-grow flex flex-col items-center justify-center py-4 text-center">
+                        <div class="w-32 h-32 rounded-full bg-gradient-to-br from-gray-800 to-black border-2 border-gray-700 flex items-center justify-center mb-6 shadow-[inset_0_0_20px_rgba(0,0,0,1)] relative overflow-hidden group">
+                            <div class="absolute inset-0 bg-neon-blue/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <i class="ph-fill ${item.image} text-6xl text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]"></i>
+                        </div>
+                        
+                        <h2 class="text-2xl font-mono font-bold text-white mb-2 leading-tight">${item.name}</h2>
+                        <p class="text-sm text-gray-400 font-sans px-4">${item.desc}</p>
+                    </div>
+
+                    <div class="w-full">
+                        <div class="w-full h-1 bg-gray-800 rounded overflow-hidden">
+                            <div class="h-full w-2/3 bg-gray-600"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-gray-500 font-mono mt-2 uppercase">
+                            <span>Analizar</span>
+                            <span>Clasificar</span>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(el);
+            });
+        }
+
+        // --- GAME LOGIC ---
+
+        function handleChoice(choice) {
+            if (isProcessing || currentCardIndex < 0) return;
+            isProcessing = true;
+
+            const currentItem = itemsData[currentCardIndex];
+            const cardEl = document.getElementById(`card-${currentCardIndex}`);
+            
+            const isCorrect = (choice === currentItem.type);
+
+            if (isCorrect) {
+                // Animación Salida
+                if (choice === 'ia') {
+                    cardEl.classList.add('animate-slide-out-right');
+                    cardEl.style.borderColor = '#00ff9d'; // Verde
+                } else {
+                    cardEl.classList.add('animate-slide-out-left');
+                    cardEl.style.borderColor = '#9ca3af'; // Gris
+                }
+
+                // Esperar a que termine la animación
+                setTimeout(() => {
+                    cardEl.style.display = 'none';
+                    showFeedback(true, currentItem);
+                }, 400);
+
+            } else {
+                // Error: Shake
+                cardEl.classList.add('animate-shake', 'border-red-500');
+                // Vibración en móviles
+                if (navigator.vibrate) navigator.vibrate(200);
+
+                setTimeout(() => {
+                    cardEl.classList.remove('animate-shake', 'border-red-500');
+                    showFeedback(false, currentItem, choice);
+                    isProcessing = false; // Permitir reintentar inmediatamente
+                }, 500);
+            }
+        }
+
+        function showFeedback(success, item, userChoice = null) {
+            const modalTitle = document.getElementById('modal-title');
+            const modalMsg = document.getElementById('modal-msg');
+            const modalIcon = document.getElementById('modal-icon');
+            const modalPanel = modal.querySelector('div');
+
+            if (success) {
+                // Correcto
+                score++;
+                updateStats();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                
+                modalPanel.style.borderColor = '#00ff9d';
+                modalIcon.className = "ph-fill ph-check-circle text-3xl text-neon-green";
+                modalTitle.textContent = "¡ANÁLISIS CORRECTO!";
+                modalTitle.classList.remove('text-red-500');
+                modalTitle.classList.add('text-neon-green');
+                
+                modalMsg.innerHTML = item.explanation;
+                
+                // Si es el último, preparar el final
+                if (currentCardIndex === 0) {
+                    currentCardIndex--; // Marcar como terminado
+                } else {
+                    currentCardIndex--;
+                }
+
+            } else {
+                // Incorrecto
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                modalPanel.style.borderColor = '#ff0055'; // Pink/Red
+                modalIcon.className = "ph-fill ph-warning-circle text-3xl text-neon-pink";
+                modalTitle.textContent = "ERROR DE CLASIFICACIÓN";
+                modalTitle.classList.remove('text-neon-green');
+                modalTitle.classList.add('text-neon-pink');
+
+                let wrongMsg = "";
+                if (userChoice === 'ia' && item.type === 'no-ia') {
+                    wrongMsg = `Detectaste IA en <b>${item.name}</b>, pero es solo Automático.<br><br>Recuerda: Si solo sigue reglas fijas y no aprende, NO es IA.`;
+                } else {
+                    wrongMsg = `Marcaste <b>${item.name}</b> como Automático, pero usa IA.<br><br>Recuerda: Si el sistema aprende, ve o escucha adaptándose a ti, SÍ es IA.`;
+                }
+                modalMsg.innerHTML = wrongMsg;
+                // No restamos índice, debe reintentar
+            }
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            
+            // Check win condition
+            if (currentCardIndex < 0 && score === itemsData.length) {
+                document.getElementById('win-screen').classList.remove('hidden');
+                document.getElementById('win-screen').classList.add('flex');
+                controls.style.opacity = '0.5';
+                controls.style.pointerEvents = 'none';
+            }
+            
+            isProcessing = false;
+        }
+
+        function updateStats() {
+            scoreEl.innerText = score;
+            const progress = (score / itemsData.length) * 100;
+            progressEl.style.width = `${progress}%`;
+        }
+
+        initGame();
+
+    </script>
+</body>
+</html>
